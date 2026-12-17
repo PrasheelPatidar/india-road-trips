@@ -38,7 +38,7 @@ header .btn{min-height:2.5rem;padding:.15rem 1.1rem 0}
 .photos picture,.photos img,#ridge-svg,#foam-svg{position:absolute;inset:0;width:100%;height:100%}
 .photos picture{overflow:hidden;visibility:hidden}.photos picture:first-child{visibility:visible}
 .photos img{object-fit:cover;transform:scale(1.12);will-change:transform}
-.shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000004d 0,#00000014 30%,#0000 50%),linear-gradient(90deg,#00000038 0,#0000 45%);pointer-events:none}
+.shade{position:absolute;inset:0;background:linear-gradient(0deg,#00000059 0,#0000 26%),linear-gradient(180deg,#0000004d 0,#00000014 30%,#0000 50%),linear-gradient(90deg,#00000038 0,#0000 45%);pointer-events:none}
 #ridge-svg,#foam-svg{pointer-events:none}
 .stop{position:absolute;left:var(--pad);top:clamp(6.5rem,15vh,10rem);max-width:min(46rem,calc(100vw - 2*var(--pad)));visibility:hidden;will-change:transform}
 .stop:first-child{visibility:visible}
