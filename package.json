@@ -1,0 +1,12 @@
+{
+  "name": "meel-patthar",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "esbuild src/drive.js src/climb.js src/tide.js --bundle --minify --format=iife --target=es2020 --outdir=js",
+    "start": "npx --yes serve ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
