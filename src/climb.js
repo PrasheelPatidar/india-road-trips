@@ -1,4 +1,4 @@
-// Himalaya page: each valley sinks away behind a ridge line as you climb to the next.
+// Chapter 2, the Himalaya: each valley sinks away behind a ridge line as you climb to the next.
 import { $, $$, clamp, lerp, reduced, journey, dwell, photos, panels, intro } from './common.js';
 import { strip } from './strip.js';
 

@@ -1,4 +1,4 @@
-// Home page: scroll from Leh to Munnar. The next place opens as a window, then fills the screen.
+// Chapter 1, the drive: scroll from Leh to Munnar. The next place opens as a window, then fills the screen.
 import { $, $$, clamp, lerp, smooth, reduced, journey, dwell, photos, panels, intro } from './common.js';
 import { strip } from './strip.js';
 

@@ -1,4 +1,4 @@
-// Coast page: a wave-shaped edge rises up the screen and uncovers the next beach, like the tide coming in.
+// Chapter 3, the coast: a wave-shaped edge rises up the screen and uncovers the next beach, like the tide coming in.
 import { $, $$, clamp, smooth, reduced, journey, photos, panels, intro } from './common.js';
 import { strip } from './strip.js';
 

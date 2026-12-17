@@ -1,4 +1,5 @@
-// Shared by every page: smoothed scroll journeys, photo loading, text reveals, enquiry form.
+// Shared page helpers: letter splitting, word-by-word statements, postcards, trip list, enquiry form, season table, header.
+import { glide } from './smooth.js';
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -6,71 +7,12 @@ export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-/** Drives a sticky stage. Calls frame({s, v, dt, t}) where s runs 0..n-1 across the section. */
-export function journey(section, n, frame) {
-  section.style.height = `${n * 150 + 30}vh`;
-  let cur = null, last = performance.now(), v = 0;
-  const tick = now => {
-    requestAnimationFrame(tick);
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
-    const r = section.getBoundingClientRect();
-    if (r.bottom < -50 || r.top > innerHeight + 50) return;
-    const to = clamp(-r.top / (r.height - innerHeight)) * (n - 1);
-    if (cur === null) cur = to;
-    const prev = cur;
-    cur = reduced ? to : lerp(cur, to, 1 - Math.exp(-dt * 5));
-    v = lerp(v, dt ? (cur - prev) / dt : 0, .15);
-    frame({ s: cur, v, dt, t: now / 1000 });
-  };
-  requestAnimationFrame(tick);
-  return {
-    go(i) {
-      const top = section.getBoundingClientRect().top + scrollY;
-      scrollTo({ top: top + (section.offsetHeight - innerHeight) * i / (n - 1), behavior: reduced ? 'auto' : 'smooth' });
-    }
-  };
-}
-
-/** Holds near each stop, moves between them. */
-export const dwell = (s, a = .2, b = .8) => { const i = Math.floor(s); return i + smooth(a, b, s - i); };
-
-/** The first photo is in the markup; the rest load near their turn, then in idle order after page load. */
-export function photos(root) {
-  const figs = $$('picture', root), done = new Set([0]);
-  const load = i => {
-    if (done.has(i) || !figs[i]) return Promise.resolve();
-    done.add(i);
-    $$('[data-srcset]', figs[i]).forEach(e => { e.srcset = e.dataset.srcset; });
-    const im = $('img', figs[i]); im.src = im.dataset.src;
-    return im.decode().catch(() => {});
-  };
-  addEventListener('load', async () => { for (let i = 1; i < figs.length; i++) await load(i); });
-  return { figs, near: s => { const i = Math.round(s); load(i); load(i + 1); load(i + 2); } };
-}
-
 /** Splits headings into letters so they can rise in one by one. */
-function split(el) {
+export function split(el) {
   const words = el.textContent.trim().split(/\s+/);
   el.setAttribute('aria-label', el.textContent.trim());
   el.innerHTML = words.map(w => `<span class="w" aria-hidden="true">${[...w].map(c => `<span class="c">${c}</span>`).join('')}</span>`).join(' ');
   return $$('.c', el);
-}
-
-/** Text panels over a stage: letters rise as a stop arrives and fall away as it leaves. */
-export function panels(els) {
-  const parts = els.map(el => ({ el, chars: split($('h1,h2', el)), rest: $$('p,.btn', el) }));
-  return (s, shift) => parts.forEach(({ el, chars, rest }, i) => {
-    const d = s - i, p = 1 - smooth(.12, .42, Math.abs(d));
-    el.style.visibility = p > .001 ? 'visible' : 'hidden';
-    if (p <= .001) return;
-    el.style.transform = reduced ? '' : shift(d);
-    const n = chars.length;
-    chars.forEach((c, k) => {
-      const q = reduced ? (p > .5 ? 1 : 0) : clamp(p * 1.6 - (d < 0 ? k : n - k) / n * .6);
-      c.style.transform = `translate3d(0,${(1 - q) * 105 * Math.sign(d || 1) * (d < 0 ? 1 : -1)}%,0)`;
-    });
-    rest.forEach((r, k) => { r.style.opacity = clamp(p * 2 - 1 - k * .15); r.style.transform = `translate3d(0,${(1 - p) * 24}px,0)`; });
-  });
 }
 
 /** Paragraph whose words darken one after another as it scrolls through the view. */
@@ -113,8 +55,8 @@ function form() {
   const C = window.SITE || {}, err = $('.form-error', f);
   $$('[data-trip]').forEach(b => b.addEventListener('click', () => {
     f.trip.value = b.dataset.trip;
-    $('#plan').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-    setTimeout(() => f.elements.name.focus({ preventScroll: true }), reduced ? 0 : 900);
+    glide($('#plan'));
+    setTimeout(() => f.elements.name.focus({ preventScroll: true }), reduced ? 0 : 1600);
   }));
   f.addEventListener('submit', e => {
     e.preventDefault();
@@ -141,16 +83,17 @@ function season() {
   $$('.season tr').forEach(r => r.children[m + 1]?.classList.add('now'));
 }
 
+/** Header turns solid once the photo journey has scrolled away; the section in view is marked in the menu. */
 function nav() {
-  const h = $('header'), st = $('.journey');
-  const f = () => h.classList.toggle('solid', st ? st.getBoundingClientRect().bottom < 70 : true);
+  const h = $('header'), stage = $('.journey'), secs = $$('[data-ch]'), links = $$('header nav a');
+  const f = () => {
+    const r = stage?.getBoundingClientRect();
+    h.classList.toggle('solid', !r || !(r.top <= 1 && r.bottom > 70));
+    let on = null;
+    secs.forEach(s => { const b = s.getBoundingClientRect(); if (b.top <= innerHeight / 2 && b.bottom > innerHeight / 2) on = s.dataset.ch; });
+    links.forEach(a => a.dataset.ch === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  };
   addEventListener('scroll', f, { passive: true }); f();
-}
-
-/** Opening move: the first photo grows from a framed window to the full screen. */
-export function intro(stage) {
-  if (reduced) { stage.classList.add('opened'); return; }
-  requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('opened')));
 }
 
 statements(); postcards(); trips(); form(); season(); nav();
